@@ -1,14 +1,14 @@
-/* 虚构资格目录上的运营工作台。规则在确认前算清，结果只留在这个页面的内存里。 */
+/* 以工程为标签的虚构目录。规则在确认前算清，结果只留在这个页面的内存里。 */
 (function () {
   'use strict';
 
-  var DISCLAIMER = '本演示使用虚构的项目、专业和商品，操作流程按重新设计后的工作台展示，不连接任何真实企业系统。';
+  var DISCLAIMER = '本演示使用虚构的工程项目、专业和商品，操作流程按重新设计后的工作台展示，不连接任何真实企业系统。';
 
   var PROJECTS = [
-    { id: 'B-01', name: '营建资格', sort: 1, status: 'on' },
-    { id: 'B-02', name: '财会资格', sort: 2, status: 'on' },
-    { id: 'B-03', name: '规章资格', sort: 3, status: 'on' },
-    { id: 'B-04', name: '停用项目', sort: 4, status: 'off' }
+    { id: 'B-01', name: '结构工程', sort: 1, status: 'on' },
+    { id: 'B-02', name: '市政工程', sort: 2, status: 'on' },
+    { id: 'B-03', name: '机电工程', sort: 3, status: 'on' },
+    { id: 'B-04', name: '停用工程', sort: 4, status: 'off' }
   ];
 
   var PROFESSIONS = [
@@ -21,23 +21,23 @@
     ] },
     { id: 'S-13', name: '工程造价', projectId: 'B-01', status: 'on', sort: 3, children: [] },
     { id: 'S-14', name: '旧版图集', projectId: 'B-01', status: 'off', sort: 4, children: [] },
-    { id: 'S-21', name: '账务处理', projectId: 'B-02', status: 'on', sort: 1, children: [] },
-    { id: 'S-22', name: '报表分析', projectId: 'B-02', status: 'on', sort: 2, children: [] },
-    { id: 'S-23', name: '税务申报', projectId: 'B-02', status: 'on', sort: 3, children: [] },
-    { id: 'S-24', name: '旧准则', projectId: 'B-02', status: 'off', sort: 4, children: [] },
-    { id: 'S-31', name: '合规审查', projectId: 'B-03', status: 'on', sort: 1, children: [] },
-    { id: 'S-32', name: '合同管理', projectId: 'B-03', status: 'on', sort: 2, children: [] },
-    { id: 'S-33', name: '档案管理', projectId: 'B-03', status: 'off', sort: 3, children: [] },
+    { id: 'S-21', name: '道路施工', projectId: 'B-02', status: 'on', sort: 1, children: [] },
+    { id: 'S-22', name: '管网维护', projectId: 'B-02', status: 'on', sort: 2, children: [] },
+    { id: 'S-23', name: '排水设计', projectId: 'B-02', status: 'on', sort: 3, children: [] },
+    { id: 'S-24', name: '旧路网', projectId: 'B-02', status: 'off', sort: 4, children: [] },
+    { id: 'S-31', name: '设备安装', projectId: 'B-03', status: 'on', sort: 1, children: [] },
+    { id: 'S-32', name: '线路敷设', projectId: 'B-03', status: 'on', sort: 2, children: [] },
+    { id: 'S-33', name: '竣工档案', projectId: 'B-03', status: 'off', sort: 3, children: [] },
     { id: 'S-00', name: '', projectId: '', status: 'on', sort: 99, life: '名称为空', children: [] }
   ];
 
   var PRODUCTS = [
     { id: 'P-01', name: '结构系统班', price: 1180, covers: ['S-11', 'S-12'] },
     { id: 'P-02', name: '造价案例班', price: 860, covers: ['S-13'] },
-    { id: 'P-03', name: '账务系统班', price: 960, covers: ['S-21', 'S-22'] },
-    { id: 'P-04', name: '报表工作坊', price: 760, covers: ['S-22'] },
-    { id: 'P-05', name: '合规精讲班', price: 640, covers: ['S-31', 'S-32'] },
-    { id: 'P-06', name: '合同演练班', price: 540, covers: ['S-32'] }
+    { id: 'P-03', name: '道路系统班', price: 960, covers: ['S-21', 'S-22'] },
+    { id: 'P-04', name: '管网工作坊', price: 760, covers: ['S-22'] },
+    { id: 'P-05', name: '设备精讲班', price: 640, covers: ['S-31', 'S-32'] },
+    { id: 'P-06', name: '线路演练班', price: 540, covers: ['S-32'] }
   ];
 
   var INITIAL_STATUS = {
@@ -67,7 +67,6 @@
     { group: '运营管理', items: [
       { id: 'ads', label: '广告素材', sub: '广告管理' },
       { id: 'entries', label: '首页入口' },
-      { id: 'ai', label: 'AI 工具集' },
       { id: 'activity-categories', label: '活动类目', sub: '活动管理' },
       { id: 'activities', label: '配置活动' },
       { id: 'feedback', label: '意见反馈' },
@@ -328,14 +327,14 @@
       coupon: { mode: 'amount', threshold: '', amount: '', productIds: [], professionIds: [], start: '', end: '' },
       adForm: { name: '', placement: '首页轮播', projectId: 'B-01', sort: '2', start: '', end: '', url: '' },
       ads: [
-        { id: 'A-01', name: '营建资格开班', placement: '首页轮播', projectId: 'B-01', sort: 1, start: '2026-03-01T00:00', end: '2026-05-31T23:00', url: 'https://example.com/build', status: 'on' },
-        { id: 'A-02', name: '财会资格季报', placement: '开屏', projectId: 'B-02', sort: 1, start: '2026-03-01T00:00', end: '2026-04-30T23:00', url: 'https://example.com/books', status: 'off' }
+        { id: 'A-01', name: '结构工程开班', placement: '首页轮播', projectId: 'B-01', sort: 1, start: '2026-03-01T00:00', end: '2026-05-31T23:00', url: 'https://example.com/build', status: 'on' },
+        { id: 'A-02', name: '市政工程季报', placement: '开屏', projectId: 'B-02', sort: 1, start: '2026-03-01T00:00', end: '2026-04-30T23:00', url: 'https://example.com/civil', status: 'off' }
       ],
       adStatus: 'on',
       entries: [
-        { id: 'E-01', name: '资格估分', position: '金刚区', projectId: 'B-01', mode: 'app', target: '估分页', url: '', appId: '', path: '', start: '2026-03-01T00:00', end: '2026-08-01T00:00', status: 'on' },
-        { id: 'E-02', name: '冲刺资料', position: '磁片区', projectId: 'B-01', mode: 'app', target: '', url: '', appId: '', path: '', start: '2026-03-01T00:00', end: '2026-08-01T00:00', status: 'off' },
-        { id: 'E-03', name: '规章速查', position: '金刚区', projectId: 'B-03', mode: 'web', target: '', url: 'https://example.com/rules', appId: '', path: '', start: '2026-03-01T00:00', end: '2026-08-01T00:00', status: 'on' }
+        { id: 'E-01', name: '工程量页', position: '金刚区', projectId: 'B-01', mode: 'app', target: '图纸页', url: '', appId: '', path: '', start: '2026-03-01T00:00', end: '2026-08-01T00:00', status: 'on' },
+        { id: 'E-02', name: '图纸资料', position: '磁片区', projectId: 'B-01', mode: 'app', target: '', url: '', appId: '', path: '', start: '2026-03-01T00:00', end: '2026-08-01T00:00', status: 'off' },
+        { id: 'E-03', name: '机电速查', position: '金刚区', projectId: 'B-03', mode: 'web', target: '', url: 'https://example.com/mep', appId: '', path: '', start: '2026-03-01T00:00', end: '2026-08-01T00:00', status: 'on' }
       ],
       entryPosition: '全部',
       categories: [
@@ -343,26 +342,18 @@
         { id: 'AC-02', name: '季末活动', sort: 2, status: 'off' }
       ],
       activities: [
-        { id: 'ACT-01', name: '营建春季开班', category: '开班活动', projectId: 'B-01', status: 'on' }
+        { id: 'ACT-01', name: '结构春季开班', category: '开班活动', projectId: 'B-01', status: 'on' }
       ],
       feedback: [
         { id: 'F-01', topic: '课程目录找不到专业', status: '待回复', reply: '' },
         { id: 'F-02', topic: '优惠券门槛说明不清楚', status: '已回复', reply: '已在确认页补充门槛与额度的关系。' }
       ],
       feedbackQuery: '',
-      tools: [
-        { name: '条文检索', questions: 4 },
-        { name: '案例对照', questions: 3 },
-        { name: '错题整理', questions: 2 },
-        { name: '计划生成', questions: 5 },
-        { name: '表述润色', questions: 1 },
-        { name: '模拟问答', questions: 6 }
-      ],
       lessons: [
-        { id: 'T-01', name: '营建入门体验', lessons: ['结构第一讲', '造价第二讲'], status: 'on' }
+        { id: 'T-01', name: '结构入门体验', lessons: ['结构第一讲', '造价第二讲'], status: 'on' }
       ],
       filters: [
-        { id: 'PF-01', name: '资格类型', values: '营建 / 财会 / 规章' }
+        { id: 'PF-01', name: '工程类型', values: '结构 / 市政 / 机电' }
       ],
       hotwords: [
         { id: 'H-01', word: '系统班', uses: 3 }
@@ -453,14 +444,14 @@
 
   function coverHtml() {
     return '<div class="cover"><p class="disclaimer">' + esc(DISCLAIMER) + '</p>' +
-      '<p class="kicker">作品说明</p><h1>运营工作台</h1>' +
-      '<p class="lead">同一套业务规则。旧后台在长表里逐行改，新工作台先定位项目，确认前算清真正会变的「商品 × 专业」。</p>' +
+      '<p class="kicker">工程脱敏</p><h1>运营工作台</h1>' +
+      '<p class="lead">这是一套以工程为标签的内部脱敏。名称都是虚构的。旧后台在长表里逐行改，新工作台先定位项目，确认前算清真正会变的「商品 × 专业」。</p>' +
       '<div class="compare"><article class="old"><p class="eyebrow">改之前</p><h2>旧后台</h2><ol>' +
       '<li>上架和已下架混在一张长表里。</li>' +
       '<li>一次只能点一行。</li>' +
       '<li>确认框只有一句「确定上架吗」，不显示名称、编号，也不说明会影响哪些专业。</li>' +
       '</ol><table class="mini-table"><thead><tr><th>商品</th><th>状态</th></tr></thead><tbody>' +
-      '<tr><td>结构系统班</td><td>已下架</td></tr><tr><td>造价案例班</td><td>已下架</td></tr><tr><td>账务系统班</td><td>上架</td></tr>' +
+      '<tr><td>结构系统班</td><td>已下架</td></tr><tr><td>造价案例班</td><td>已下架</td></tr><tr><td>道路系统班</td><td>上架</td></tr>' +
       '</tbody></table><div class="weak-quote"><b>确定上架此商品吗？</b>弹窗里没有对象，也没有影响范围。</div></article>' +
       '<article><p class="eyebrow">改之后</p><h2>新工作台</h2><ol>' +
       '<li>先选定项目，再区分上架、已下架和全部。</li>' +
@@ -505,7 +496,7 @@
   }
 
   function workbenchHtml() {
-    return '<div class="app"><p class="disclaimer">' + esc(DISCLAIMER) + '</p><header class="topbar"><div class="brand"><span class="mark">台</span><span><strong>运营工作台</strong><small>虚构目录</small></span></div>' +
+    return '<div class="app"><p class="disclaimer">' + esc(DISCLAIMER) + '</p><header class="topbar"><div class="brand"><span class="mark">台</span><span><strong>运营工作台</strong><small>工程</small></span></div>' +
       '<button type="button" class="linkish" data-go="cover">返回前后对照</button><span class="who">当前操作人：演示账号</span></header><div class="body">' +
       navHtml() + '<main class="main">' + (state.banner ? '<p class="banner">' + esc(state.banner) + '</p>' : '') + pageHtml() + '</main></div>' +
       drawerHtml() + toastHtml() + dialogHtml() + '</div>';
@@ -518,7 +509,6 @@
     if (state.page === 'price') return pagePrice();
     if (state.page === 'ads') return pageAds();
     if (state.page === 'entries') return pageEntries();
-    if (state.page === 'ai') return pageAi();
     if (state.page === 'activity-categories') return pageCategories();
     if (state.page === 'activities') return pageActivities();
     if (state.page === 'feedback') return pageFeedback();
@@ -526,7 +516,7 @@
     if (state.page === 'trial') return pageTrial();
     if (state.page === 'recommend') return pageRecommend();
     if (state.page === 'product-list') return pageProductList();
-    if (state.page === 'filters') return pageSimple('商品与营销', 'PC 筛选', '筛选条件按资格类型维护，不和上下架混在同一张表。', state.filters, ['名称', '可选值'], function (row) {
+    if (state.page === 'filters') return pageSimple('商品与营销', 'PC 筛选', '筛选条件按工程类型维护，不和上下架混在同一张表。', state.filters, ['名称', '可选值'], function (row) {
       return '<td>' + esc(row.name) + '</td><td>' + esc(row.values) + '</td>';
     });
     if (state.page === 'hotwords') return pageSimple('商品与营销', '售卖热词', '热词单独维护。删除前要知道还有多少商品在用。', state.hotwords, ['热词', '引用商品'], function (row) {
@@ -740,14 +730,6 @@
       }).join('') + '</tbody></table></div>';
   }
 
-  function pageAi() {
-    return pageHead('运营管理', 'AI 工具集', '中部入口固定 6 个。推荐提问可以改，推荐位目前不关联商品。') +
-      '<div class="card table-wrap"><table><thead><tr><th>工具</th><th>推荐提问</th></tr></thead><tbody>' +
-      state.tools.map(function (item) {
-        return '<tr><td>' + esc(item.name) + '</td><td class="money">' + item.questions + ' 条</td></tr>';
-      }).join('') + '</tbody></table></div><p class="hint" style="margin-top:10px">推荐管理留空，不在演示里编造关联商品。</p>';
-  }
-
   function pageCategories() {
     return pageHead('运营管理', '活动类目', '类目只负责分组和排序。具体活动进「配置活动」。') +
       '<div class="card table-wrap"><table><thead><tr><th>类目</th><th>排序</th><th>状态</th></tr></thead><tbody>' +
@@ -899,7 +881,7 @@
     if (page) state.page = page;
     if (hero) {
       state.shelf = clone(HERO);
-      state.banner = '已带入封面那一批：结构系统班、造价案例班。账务处理不在覆盖范围内，现场管理已经上架。';
+      state.banner = '已带入封面那一批：结构系统班、造价案例班。道路施工不在覆盖范围内，现场管理已经上架。';
     } else if (screen === 'workbench' && page === 'shelf' && !state.shelf.productIds.length) {
       state.banner = '从封面的同一件事开始。可以先点「填入封面那一批」。';
     }
@@ -1114,7 +1096,7 @@
     }
     if (target.id === 'use-hero') {
       state.shelf = clone(HERO);
-      state.banner = '结构系统班覆盖结构施工和现场管理，造价案例班覆盖工程造价。账务处理会被跳过。';
+      state.banner = '结构系统班覆盖结构施工和现场管理，造价案例班覆盖工程造价。道路施工会被跳过。';
       return paint();
     }
     if (target.id === 'clear-mismatch') {

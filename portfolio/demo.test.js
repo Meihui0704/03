@@ -16,7 +16,7 @@ function shelf(overrides) {
 }
 
 test('disclaimer states the data is fictional and not connected', () => {
-  assert.match(app.DISCLAIMER, /虚构的项目、专业和商品/);
+  assert.match(app.DISCLAIMER, /虚构的工程项目、专业和商品/);
   assert.match(app.DISCLAIMER, /不连接任何真实企业系统/);
 });
 
@@ -29,7 +29,7 @@ test('hero batch lists only combinations that actually change', () => {
   ]);
   assert.equal(result.unchanged.length, 1);
   assert.equal(result.unchanged[0].professionName, '现场管理');
-  assert.equal(result.mismatched[0].name, '账务处理');
+  assert.equal(result.mismatched[0].name, '道路施工');
 });
 
 test('shelf blocks an empty change, a reversed window, and a missing time', () => {
