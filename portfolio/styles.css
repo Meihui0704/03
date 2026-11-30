@@ -219,6 +219,16 @@ tbody tr:hover td { background: #fbf8f3; }
 .flag.warn { color: var(--warn); background: var(--warn-soft); }
 .flag.block { color: var(--bad); background: var(--bad-soft); }
 .money { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.thumb-cell { display: flex; gap: 10px; align-items: center; min-width: 168px; }
+.thumb-cell span { min-width: 0; }
+.thumb-cell strong, .thumb-cell small { display: block; }
+.ad-thumb, .ad-preview { display: block; object-fit: cover; background: #efeae2; border-radius: 8px; }
+.ad-thumb { width: 84px; height: 48px; }
+.ad-thumb.is-empty { display: grid; place-items: center; color: var(--faint); font-size: 12px; }
+.thumb-btn { padding: 0; border: 0; background: transparent; }
+.ad-preview { width: min(100%, 280px); height: 120px; margin-top: 8px; }
+.preview-panel { position: fixed; top: 50%; left: 50%; width: min(720px, calc(100% - 32px)); max-height: calc(100% - 48px); padding: 16px; background: var(--surface); border-radius: 16px; transform: translate(-50%, -50%); overflow: auto; z-index: 3; }
+.preview-panel img { width: 100%; height: auto; border-radius: 10px; }
 
 .legacy { min-height: 100%; background: var(--old-bg); color: #243140; }
 .legacy .disclaimer { background: #e7edf2; border-bottom-color: #d5dee6; color: #31404d; }

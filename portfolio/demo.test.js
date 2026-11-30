@@ -126,6 +126,32 @@ test('ads block a repeated sort in an overlapping window', () => {
     url: 'http://example.com/new'
   }, ads);
   assert.ok(plain.blocks.some((item) => item.code === 'URL'));
+  const wide = app.reviewAd({
+    name: '横图',
+    placement: '首页轮播',
+    projectId: 'B-02',
+    sort: '2',
+    start: '2026-07-01T00:00',
+    end: '2026-07-20T00:00',
+    url: 'https://example.com/wide',
+    image: 'data:image/png;base64,abc',
+    imageWidth: 1600,
+    imageHeight: 600
+  }, ads);
+  assert.equal(wide.level, 'PASS');
+  const tall = app.reviewAd({
+    name: '竖图放错位置',
+    placement: '首页轮播',
+    projectId: 'B-02',
+    sort: '2',
+    start: '2026-07-01T00:00',
+    end: '2026-07-20T00:00',
+    url: 'https://example.com/tall',
+    image: 'data:image/png;base64,abc',
+    imageWidth: 600,
+    imageHeight: 1600
+  }, ads);
+  assert.ok(tall.blocks.some((item) => item.code === 'IMAGE'));
 });
 
 test('entry cannot be enabled without a destination', () => {

@@ -279,6 +279,11 @@
       blocks.push({ code: 'DATE_ORDER', message: '结束时间不能早于开始时间' });
     }
     if (!/^https:\/\//.test(draft.url || '')) blocks.push({ code: 'URL', message: '点击去向的外链必须是完整的 https:// 地址' });
+    if (!draft.image) blocks.push({ code: 'IMAGE', message: '请选择图片' });
+    else {
+      var shapeMessage = imageShapeMessage(draft.placement, draft.imageWidth, draft.imageHeight);
+      if (shapeMessage) blocks.push({ code: 'IMAGE', message: shapeMessage });
+    }
     (ads || []).forEach(function (ad) {
       if (ad.placement === draft.placement && ad.projectId === draft.projectId && String(ad.sort) === String(draft.sort) && overlaps(draft.start, draft.end, ad.start, ad.end)) {
         blocks.push({ code: 'SORT', message: '同一位置、同一项目、重叠时间内的排序不能重复' });
@@ -291,6 +296,18 @@
       return true;
     });
     return { level: blocks.length ? 'BLOCK' : 'PASS', blocks: blocks };
+  }
+
+  function imageShapeMessage(placement, width, height) {
+    var w = Number(width);
+    var h = Number(height);
+    if (!w || !h) return '尚未读取到图片宽高，请重新选择';
+    var ratio = w / h;
+    var sizeText = w + '×' + h + 'px';
+    if (placement === '首页轮播' && ratio < 1.6) return '当前 ' + sizeText + ' 不是横图，与首页轮播不符';
+    if (placement === '开屏' && ratio > 0.75) return '当前 ' + sizeText + ' 不是竖图，与开屏不符';
+    if (placement === '悬浮' && (ratio < 0.7 || ratio > 1.4)) return '当前 ' + sizeText + ' 与悬浮图不符，请接近正方形';
+    return '';
   }
 
   function reviewEntry(row, entries) {
@@ -332,7 +349,8 @@
         { id: 'CP-02', name: '市政季末券', discount: '9 折', scope: '市政工程', period: '2026-03-01 至 2026-03-31', state: 'off' }
       ],
       coupon: { mode: 'amount', threshold: '', amount: '', productIds: [], professionIds: [], start: '', end: '' },
-      adForm: { name: '', placement: '首页轮播', projectId: 'B-01', sort: '2', start: '', end: '', url: '' },
+      adForm: { name: '', placement: '首页轮播', projectId: 'B-01', sort: '2', start: '', end: '', url: '', image: '', imageWidth: 0, imageHeight: 0, imageName: '' },
+      previewAdId: '',
       ads: [
         { id: 'A-01', name: '结构工程开班', placement: '首页轮播', projectId: 'B-01', sort: 1, start: '2026-03-01T00:00', end: '2026-05-31T23:00', url: 'https://example.com/build', status: 'on' },
         { id: 'A-02', name: '市政工程季报', placement: '开屏', projectId: 'B-02', sort: 1, start: '2026-03-01T00:00', end: '2026-04-30T23:00', url: 'https://example.com/civil', status: 'off' }
@@ -532,7 +550,7 @@
     return '<div class="app"><p class="disclaimer">' + esc(DISCLAIMER) + '</p><header class="topbar"><div class="brand"><span class="mark">台</span><span><strong>运营工作台</strong><small>工程</small></span></div><span class="crumb"><span>' + esc(currentLabel()) + '</span></span>' +
       '<button type="button" class="linkish" data-go="cover">返回前后对照</button><span class="who">当前操作人：演示账号</span></header><div class="body">' +
       navHtml() + '<main class="main">' + (state.banner ? '<p class="banner">' + esc(state.banner) + '</p>' : '') + pageHtml() + '</main></div>' +
-      drawerHtml() + toastHtml() + dialogHtml() + '</div>';
+      drawerHtml() + toastHtml() + dialogHtml() + previewHtml() + '</div>';
   }
 
   function pageHtml() {
@@ -744,8 +762,14 @@
       }).join('') + '<span class="hint">' + visible.length + ' 条</span></div>' +
       '<div class="workspace"><div class="card table-wrap"><table><thead><tr><th>广告素材</th><th>投放位置</th><th>展示对象</th><th>点击后去向</th><th>有效期</th><th>状态</th></tr></thead><tbody>' +
       visible.map(function (item) {
-        return '<tr><td><strong>' + esc(item.name) + '</strong><small class="hint">广告 ID ' + esc(item.id) + '</small></td><td>' + esc(item.placement) + ' · 排序 ' + item.sort + '</td><td>' + esc(projectName(state.projects, item.projectId)) + '</td><td>' + esc(item.url) + '</td><td>' + esc(item.start.slice(0, 10)) + ' 至 ' + esc(item.end.slice(0, 10)) + '</td><td>' + statusTag(item.status) + '</td></tr>';
-      }).join('') + '</tbody></table></div><form class="editor" id="ad-form"><h2>新增素材</h2><p class="hint">图片放在哪里，点击后去哪里，以及投放时间。</p>' +
+        var thumb = item.image
+          ? '<button type="button" class="thumb-btn" data-preview-ad="' + esc(item.id) + '" aria-label="查看图片"><img class="ad-thumb" src="' + esc(item.image) + '" alt=""></button>'
+          : '<span class="ad-thumb is-empty">无图</span>';
+        return '<tr><td><div class="thumb-cell">' + thumb + '<span><strong>' + esc(item.name) + '</strong><small class="hint">广告 ID ' + esc(item.id) + '</small></span></div></td><td>' + esc(item.placement) + ' · 排序 ' + item.sort + '</td><td>' + esc(projectName(state.projects, item.projectId)) + '</td><td>' + esc(item.url) + '</td><td>' + esc(item.start.slice(0, 10)) + ' 至 ' + esc(item.end.slice(0, 10)) + '</td><td>' + statusTag(item.status) + '</td></tr>';
+      }).join('') + '</tbody></table></div><form class="editor" id="ad-form"><h2>新增素材</h2><p class="hint">先选图片，再写放在哪里、点去哪里、何时投放。图片只留在本页。</p>' +
+      '<label class="field-line">图片<input id="ad-image" type="file" accept=".jpg,.jpeg,.png,.gif,image/jpeg,image/png,image/gif">' +
+      (form.image ? '<img class="ad-preview" src="' + esc(form.image) + '" alt="">' : '') +
+      '<small class="hint">' + esc(form.image ? (form.imageName + ' · ' + form.imageWidth + '×' + form.imageHeight + 'px') : '支持 jpg / png / gif，不超过 5MB。首页轮播用横图，开屏用竖图，悬浮接近正方形。') + '</small></label>' +
       '<label class="field-line">名称<input id="ad-name" type="text" value="' + esc(form.name) + '"></label>' +
       '<div class="pair"><label>位置<select id="ad-placement"><option' + (form.placement === '首页轮播' ? ' selected' : '') + '>首页轮播</option><option' + (form.placement === '开屏' ? ' selected' : '') + '>开屏</option><option' + (form.placement === '悬浮' ? ' selected' : '') + '>悬浮</option></select></label>' +
       '<label>项目<select id="ad-project">' + state.projects.filter(function (item) { return item.status === 'on'; }).map(function (item) {
@@ -754,6 +778,13 @@
       '<div class="pair"><label>排序<input id="ad-sort" type="number" value="' + esc(form.sort) + '"></label><label>去向<input id="ad-url" type="url" placeholder="https://" value="' + esc(form.url) + '"></label></div>' +
       '<div class="pair"><label>开始<input id="ad-start" type="datetime-local" value="' + esc(form.start) + '"></label><label>结束<input id="ad-end" type="datetime-local" value="' + esc(form.end) + '"></label></div>' +
       flags(review) + '<div class="actions" style="margin-top:12px"><button type="submit" class="primary">保存到本页</button></div></form></div>';
+  }
+
+  function previewHtml() {
+    if (!state.previewAdId) return '';
+    var ad = find(state.ads, state.previewAdId);
+    if (!ad || !ad.image) return '';
+    return '<div class="drawer-back" data-close-preview="1"></div><aside class="preview-panel"><div class="toolbar"><strong>' + esc(ad.name) + '</strong><button type="button" class="ghost" data-close-preview="1">关闭</button></div><img src="' + esc(ad.image) + '" alt=""></aside>';
   }
 
   function destinationText(row) {
@@ -1123,7 +1154,7 @@
   }
 
   function onClick(event) {
-    var target = event.target.closest('button, [data-close-drawer]');
+    var target = event.target.closest('button, [data-close-drawer], [data-close-preview]');
     if (!target) return;
     if (target.id === 'dialog-cancel') return closeDialog();
     if (target.id === 'dialog-accept') return acceptDialog();
@@ -1160,6 +1191,14 @@
     }
     if (target.dataset.closeDrawer) {
       state.childProfessionId = '';
+      return paint();
+    }
+    if (target.dataset.closePreview) {
+      state.previewAdId = '';
+      return paint();
+    }
+    if (target.dataset.previewAd) {
+      state.previewAdId = target.dataset.previewAd;
       return paint();
     }
     if (target.dataset.childFilter) {
@@ -1250,6 +1289,10 @@
   function onChange(event) {
     var el = event.target;
     if (!el) return;
+    if (el.id === 'ad-image') {
+      if (el.files && el.files[0]) readAdImage(el.files[0]);
+      return;
+    }
     if (el.dataset && el.dataset.check) {
       if (event.type !== 'change') return;
       var bucket = el.dataset.check === 'product' ? 'productIds' : 'professionIds';
@@ -1308,13 +1351,61 @@
       start: state.adForm.start,
       end: state.adForm.end,
       url: state.adForm.url,
+      image: state.adForm.image,
+      imageWidth: state.adForm.imageWidth,
+      imageHeight: state.adForm.imageHeight,
       status: 'off'
     });
     state.adStatus = 'off';
-    state.banner = '新素材默认下架，可在「已下架」里查看。只写在本页。';
+    state.banner = '新素材默认下架，可在「已下架」里查看。图片只留在本页。';
     state.adForm.name = '';
     state.adForm.url = '';
+    state.adForm.image = '';
+    state.adForm.imageWidth = 0;
+    state.adForm.imageHeight = 0;
+    state.adForm.imageName = '';
     paint();
+  }
+
+  function readAdImage(file) {
+    var allowed = file.type === 'image/jpeg' || file.type === 'image/png' || file.type === 'image/gif' || /\.(jpe?g|png|gif)$/i.test(file.name || '');
+    if (!allowed) {
+      state.adForm.image = '';
+      state.adForm.imageWidth = 0;
+      state.adForm.imageHeight = 0;
+      state.banner = '只支持 jpg / png / gif / jpeg';
+      paint();
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      state.banner = '图片不能超过 5MB';
+      paint();
+      return;
+    }
+    var reader = new FileReader();
+    reader.onerror = function () {
+      state.banner = '图片读取失败，请重选';
+      paint();
+    };
+    reader.onload = function () {
+      var url = String(reader.result || '');
+      var image = new Image();
+      image.onload = function () {
+        state.adForm.image = url;
+        state.adForm.imageWidth = image.naturalWidth;
+        state.adForm.imageHeight = image.naturalHeight;
+        state.adForm.imageName = file.name;
+        state.banner = '';
+        paint();
+      };
+      image.onerror = function () {
+        state.adForm.image = '';
+        state.banner = '无法识别图片尺寸';
+        paint();
+      };
+      image.src = url;
+    };
+    reader.readAsDataURL(file);
   }
 
   function readAdForm() {
