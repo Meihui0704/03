@@ -1,210 +1,155 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { analyze, nextPrice, catalog, PRESETS } = require('./demo.js');
+const app = require('./demo.js');
 
-function fromPreset(key, products) {
-  const preset = PRESETS[key];
-  return {
-    lines: catalog.lines,
-    products: products || catalog.products,
-    subjects: catalog.subjects,
-    selectedProductIds: preset.productIds,
-    selectedSubjectIds: preset.subjectIds,
-    adjustment: preset.adjustment,
-    effectiveAt: preset.effectiveAt
-  };
-}
-
-function baseInput(overrides) {
+function shelf(overrides) {
   return Object.assign({
-    lines: catalog.lines,
-    products: catalog.products,
-    subjects: catalog.subjects,
-    selectedProductIds: ['write-sys'],
-    selectedSubjectIds: ['writing'],
-    adjustment: { mode: 'percent', value: 20 },
-    effectiveAt: '2026-04-01T09:00'
+    products: app.PRODUCTS,
+    professions: app.PROFESSIONS,
+    statuses: app.INITIAL_STATUS,
+    productIds: app.HERO.productIds,
+    professionIds: app.HERO.professionIds,
+    action: 'ON',
+    start: app.HERO.start,
+    end: app.HERO.end
   }, overrides);
 }
 
-function codes(list) {
-  return list.map((item) => item.code);
-}
-
-test('nextPrice uses round fictional amounts', () => {
-  assert.equal(nextPrice(200, { mode: 'percent', value: 20 }), 160);
-  assert.equal(nextPrice(100, { mode: 'percent', value: 40 }), 60);
-  assert.equal(nextPrice(100, { mode: 'percent', value: 100 }), 0);
-  assert.equal(nextPrice(200, { mode: 'reduce', value: 100 }), 100);
-  assert.equal(nextPrice(100, { mode: 'reduce', value: 100 }), 0);
-  assert.equal(nextPrice(200, { mode: 'reduce', value: 250 }), -50);
-  assert.equal(nextPrice(200, { mode: 'fixed', value: 300 }), 300);
-  assert.equal(Number.isNaN(nextPrice(200, { mode: 'percent', value: '' })), true);
+test('disclaimer states the data is fictional and not connected', () => {
+  assert.match(app.DISCLAIMER, /虚构的项目、专业和商品/);
+  assert.match(app.DISCLAIMER, /不连接任何真实企业系统/);
 });
 
-test('catalog is an obvious round-number fiction', () => {
-  const names = catalog.products.map((item) => item.name);
-  assert.deepEqual(catalog.lines.map((item) => item.name), ['通识课程', '语言学习', '职业技能']);
-  assert.ok(names.includes('写作系统课'));
-  assert.ok(names.includes('阅读打卡'));
-  catalog.products.forEach((item) => {
-    assert.equal(item.price % 10, 0);
-    assert.ok(item.price > 0);
+test('hero batch lists only combinations that actually change', () => {
+  const result = app.reviewShelf(shelf());
+  assert.equal(result.level, 'WARN');
+  assert.deepEqual(result.changing.map((row) => row.productName + '×' + row.professionName), [
+    '结构系统班×结构施工',
+    '造价案例班×工程造价'
+  ]);
+  assert.equal(result.unchanged.length, 1);
+  assert.equal(result.unchanged[0].professionName, '现场管理');
+  assert.equal(result.mismatched[0].name, '账务处理');
+});
+
+test('shelf blocks an empty change, a reversed window, and a missing time', () => {
+  const same = app.reviewShelf(shelf({
+    productIds: ['P-01'],
+    professionIds: ['S-12']
+  }));
+  assert.equal(same.level, 'BLOCK');
+  assert.ok(same.blocks.some((item) => item.code === 'NO_CHANGE'));
+
+  const reversed = app.reviewShelf(shelf({ end: '2026-04-01T09:00' }));
+  assert.ok(reversed.blocks.some((item) => item.code === 'DATE_ORDER'));
+
+  const missing = app.reviewShelf(shelf({ start: '', end: '' }));
+  assert.ok(missing.blocks.some((item) => item.code === 'NO_START'));
+  assert.ok(missing.blocks.some((item) => item.code === 'NO_END'));
+});
+
+test('price blocks a zero result and a full percent cut', () => {
+  assert.equal(app.nextPrice(1180, 'PERCENT', 50), 590);
+  assert.equal(app.nextPrice(1180, 'REDUCE', 1180), 0);
+  const zero = app.reviewPrice({
+    products: app.PRODUCTS,
+    professions: app.PROFESSIONS,
+    productIds: ['P-01'],
+    professionIds: ['S-11'],
+    mode: 'REDUCE',
+    value: '1180',
+    start: '2026-04-01T09:00'
   });
+  assert.equal(zero.level, 'BLOCK');
+  assert.ok(zero.blocks.some((item) => item.code === 'ZERO'));
+  const percent = app.reviewPrice({
+    products: app.PRODUCTS,
+    professions: app.PROFESSIONS,
+    productIds: ['P-01'],
+    professionIds: ['S-11'],
+    mode: 'PERCENT',
+    value: '100',
+    start: '2026-04-01T09:00'
+  });
+  assert.ok(percent.blocks.some((item) => item.code === 'PERCENT'));
 });
 
-test('clean preset counts only covered product-subject pairs', () => {
-  const result = analyze(fromPreset('clean'));
-  assert.equal(result.counts.products, 2);
-  assert.equal(result.counts.subjects, 2);
-  assert.equal(result.counts.valid, 3);
-  assert.deepEqual(
-    result.validCombos.map((item) => [item.productName, item.subjectName, item.nextPrice]),
-    [
-      ['写作系统课', '写作', 160],
-      ['写作系统课', '阅读', 160],
-      ['阅读打卡', '阅读', 80]
-    ]
-  );
-  assert.deepEqual(result.warnings, []);
-  assert.deepEqual(result.blocks, []);
-  assert.equal(result.canConfirm, true);
-});
-
-test('mismatch preset warns and can be cleared without blocking', () => {
-  const result = analyze(fromPreset('mismatch'));
-  assert.equal(result.counts.valid, 2);
-  assert.deepEqual(result.mismatchedSubjects.map((item) => item.name), ['口语']);
-  assert.ok(codes(result.warnings).includes('mismatch'));
-  assert.equal(result.canConfirm, true);
-  const kept = result.mismatchedSubjects.reduce((ids, item) => {
-    return ids.filter((id) => id !== item.id);
-  }, PRESETS.mismatch.subjectIds.slice());
-  const cleared = analyze(baseInput({
-    selectedProductIds: PRESETS.mismatch.productIds,
-    selectedSubjectIds: kept
-  }));
-  assert.equal(cleared.mismatchedSubjects.length, 0);
-  assert.equal(cleared.counts.valid, 2);
-  assert.equal(codes(cleared.warnings).includes('mismatch'), false);
-});
-
-test('zero-price preset blocks confirmation', () => {
-  const result = analyze(fromPreset('zero'));
-  assert.equal(result.validCombos[0].nextPrice, 0);
-  assert.ok(codes(result.blocks).includes('non-positive-price'));
-  assert.equal(result.canConfirm, false);
-});
-
-test('cross-line selection and a 40% drop are warnings', () => {
-  const crossed = analyze(baseInput({
-    selectedProductIds: ['write-sys', 'speak-pack'],
-    selectedSubjectIds: ['writing', 'speaking'],
-    adjustment: { mode: 'percent', value: 10 }
-  }));
-  assert.equal(crossed.counts.valid, 2);
-  assert.ok(codes(crossed.warnings).includes('cross-line'));
-  assert.equal(codes(crossed.warnings).includes('mismatch'), false);
-  assert.equal(crossed.canConfirm, true);
-
-  const steep = analyze(baseInput({ adjustment: { mode: 'percent', value: 40 } }));
-  assert.equal(steep.validCombos[0].nextPrice, 120);
-  assert.ok(codes(steep.warnings).includes('steep-drop'));
-  assert.equal(steep.canConfirm, true);
-
-  const under = analyze(baseInput({ adjustment: { mode: 'percent', value: 39 } }));
-  assert.equal(codes(under.warnings).includes('steep-drop'), false);
-});
-
-test('empty fields, percent at least 100, and no overlap block', () => {
-  const empty = analyze(baseInput({
-    selectedProductIds: [],
-    selectedSubjectIds: [],
-    adjustment: { mode: 'percent', value: '  ' },
-    effectiveAt: ''
-  }));
-  assert.deepEqual(codes(empty.blocks).sort(), ['empty-effective', 'empty-products', 'empty-subjects', 'empty-value']);
-  assert.equal(empty.canConfirm, false);
-
-  const fullCut = analyze(baseInput({ adjustment: { mode: 'percent', value: 100 } }));
-  assert.ok(codes(fullCut.blocks).includes('percent-too-high'));
-  assert.ok(codes(fullCut.blocks).includes('non-positive-price'));
-  assert.equal(fullCut.canConfirm, false);
-
-  const none = analyze(baseInput({
-    selectedProductIds: ['write-sys'],
-    selectedSubjectIds: ['speaking']
-  }));
-  assert.equal(none.counts.valid, 0);
-  assert.ok(codes(none.blocks).includes('no-valid-combos'));
-  assert.ok(codes(none.warnings).includes('mismatch'));
-  assert.equal(none.canConfirm, false);
-});
-
-test('shelf blocks an inverted window and skips an uncovered subject', () => {
-  const { reviewShelf } = require('./demo.js');
-  const bad = reviewShelf(Object.assign(baseInput(), {
-    action: 'off',
-    start: '2026-04-30T18:00',
-    end: '2026-04-01T09:00',
-    comboShelf: {}
-  }));
-  assert.ok(codes(bad.blocks).includes('bad-range'));
-  assert.equal(bad.canConfirm, false);
-
-  const mismatch = reviewShelf(Object.assign(baseInput(), {
-    selectedProductIds: ['write-sys'],
-    selectedSubjectIds: ['writing', 'speaking'],
-    action: 'off',
-    start: '2026-04-01T09:00',
-    end: '2026-04-30T18:00',
-    comboShelf: {}
-  }));
-  assert.equal(mismatch.changing.length, 1);
-  assert.equal(mismatch.mismatched[0].name, '口语');
-  assert.equal(mismatch.canConfirm, true);
-});
-
-test('coupon blocks a reduction that meets the threshold', () => {
-  const { reviewCoupon } = require('./demo.js');
-  const over = reviewCoupon(Object.assign(baseInput(), {
-    kind: 'threshold',
+test('coupon blocks a discount that meets the threshold', () => {
+  const blocked = app.reviewCoupon({
+    products: app.PRODUCTS,
+    professions: app.PROFESSIONS,
+    productIds: ['P-03'],
+    professionIds: ['S-21'],
+    mode: 'amount',
     threshold: '100',
     amount: '100',
+    start: '2026-04-01T09:00',
+    end: '2026-05-01T09:00'
+  });
+  assert.equal(blocked.level, 'BLOCK');
+  assert.ok(blocked.blocks.some((item) => item.code === 'OVER'));
+  const ok = app.reviewCoupon({
+    products: app.PRODUCTS,
+    professions: app.PROFESSIONS,
+    productIds: ['P-03'],
+    professionIds: ['S-21', 'S-11'],
+    mode: 'amount',
+    threshold: '200',
+    amount: '30',
+    start: '2026-04-01T09:00',
+    end: '2026-05-01T09:00'
+  });
+  assert.equal(ok.level, 'WARN');
+  assert.equal(ok.valid.length, 1);
+  assert.equal(ok.mismatched[0].name, '结构施工');
+});
+
+test('ads block a repeated sort in an overlapping window', () => {
+  const ads = [{ placement: '首页轮播', projectId: 'B-01', sort: 1, start: '2026-03-01T00:00', end: '2026-05-31T23:00' }];
+  const blocked = app.reviewAd({
+    name: '重复排序',
+    placement: '首页轮播',
+    projectId: 'B-01',
+    sort: '1',
     start: '2026-04-01T00:00',
-    end: '2026-04-30T00:00'
-  }));
-  assert.ok(codes(over.blocks).includes('amount-too-high'));
-  assert.equal(over.canConfirm, false);
+    end: '2026-04-20T00:00',
+    url: 'https://example.com/new'
+  }, ads);
+  assert.equal(blocked.level, 'BLOCK');
+  const plain = app.reviewAd({
+    name: '站外地址',
+    placement: '首页轮播',
+    projectId: 'B-01',
+    sort: '3',
+    start: '2026-04-01T00:00',
+    end: '2026-04-20T00:00',
+    url: 'http://example.com/new'
+  }, ads);
+  assert.ok(plain.blocks.some((item) => item.code === 'URL'));
 });
 
-test('ads block a repeated sort and a non-https link', () => {
-  const { reviewAd, reviewEntry } = require('./demo.js');
-  const existing = [{ id: 'a1', placement: '开屏', lineId: 'general', sort: 1, status: 'on', start: '2026-03-01T00:00', end: '2026-04-30T23:59' }];
-  const clash = reviewAd({
-    id: '', name: '另一张', placement: '开屏', lineId: 'general', destType: 'page', dest: '课程列表',
-    start: '2026-04-01T00:00', end: '2026-04-20T00:00', sort: '1', status: 'on'
-  }, existing);
-  assert.ok(codes(clash.blocks).includes('sort-clash'));
-
-  const link = reviewAd({
-    id: '', name: '临时', placement: '弹层', lineId: 'career', destType: 'link', dest: 'http://example.com/sale',
-    start: '2026-06-01T00:00', end: '2026-06-20T00:00', sort: '1', status: 'on'
+test('entry cannot be enabled without a destination', () => {
+  const blocked = app.reviewEntry({
+    id: 'E-02',
+    name: '冲刺资料',
+    position: '磁片区',
+    projectId: 'B-01',
+    mode: 'app',
+    target: '',
+    start: '2026-03-01T00:00',
+    end: '2026-08-01T00:00'
   }, []);
-  assert.ok(codes(link.blocks).includes('bad-link'));
-
-  const mini = reviewEntry({ id: '', name: '练习', env: 'mini', appId: 'wx-sample', path: '', status: 'on' }, []);
-  assert.ok(codes(mini.blocks).includes('empty-mini'));
-  const https = reviewEntry({ id: '', name: '开放日', env: 'web', target: 'https://example.com/open-day', status: 'on' }, []);
-  assert.equal(https.canSave, true);
-});
-
-test('a higher flat price warns, a flat zero blocks', () => {
-  const raised = analyze(baseInput({ adjustment: { mode: 'fixed', value: 300 } }));
-  assert.ok(codes(raised.warnings).includes('price-increase'));
-  assert.equal(raised.canConfirm, true);
-
-  const flatZero = analyze(baseInput({ adjustment: { mode: 'fixed', value: 0 } }));
-  assert.ok(codes(flatZero.blocks).includes('non-positive-price'));
-  assert.equal(flatZero.canConfirm, false);
+  assert.equal(blocked.level, 'BLOCK');
+  assert.ok(blocked.blocks.some((item) => item.code === 'TARGET'));
+  const web = app.reviewEntry({
+    id: 'E-09',
+    name: '外链',
+    position: '金刚区',
+    projectId: 'B-02',
+    mode: 'web',
+    url: 'https://example.com/go',
+    start: '2026-03-01T00:00',
+    end: '2026-04-01T00:00'
+  }, []);
+  assert.equal(web.level, 'PASS');
 });
