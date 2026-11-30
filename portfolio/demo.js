@@ -465,6 +465,24 @@
     return 'is-ok';
   }
 
+  function nextSelection(current, visibleIds) {
+    var selected = (current || []).slice();
+    var allOn = visibleIds.length > 0 && visibleIds.every(function (id) { return selected.indexOf(id) >= 0; });
+    if (allOn) return selected.filter(function (id) { return visibleIds.indexOf(id) < 0; });
+    visibleIds.forEach(function (id) {
+      if (selected.indexOf(id) < 0) selected.push(id);
+    });
+    return selected;
+  }
+
+  function choiceHead(kind, ids, selected, title) {
+    if (!ids.length) return '';
+    var picked = ids.filter(function (id) { return selected.indexOf(id) >= 0; }).length;
+    var allOn = picked === ids.length;
+    return '<div class="choice-head">' + (title ? '<p class="line-name">' + title + '<span class="hint">已选 ' + picked + ' / ' + ids.length + '</span></p>' : '<span class="hint">已选 ' + picked + ' / ' + ids.length + '</span>') +
+      '<button type="button" class="linkish" data-select-all="' + kind + '" data-select-ids="' + esc(ids.join(',')) + '">' + (allOn ? '取消全选' : '全选') + '</button></div>';
+  }
+
   function checkboxList(name, items, selected, labelOf) {
     return '<div class="choices">' + items.map(function (item) {
       var checked = selected.indexOf(item.id) >= 0 ? ' checked' : '';
@@ -473,10 +491,12 @@
   }
 
   function productChoices(selected, list) {
-    return checkboxList('product', list || PRODUCTS, selected, function (item) {
-      var names = item.covers.map(function (id) { return professionName(state.professions, id); }).join('、');
-      return '<strong>' + esc(item.name) + '</strong><small>覆盖 ' + esc(names) + ' · ¥' + item.price + '</small>';
-    });
+    var items = list || PRODUCTS;
+    return choiceHead('product', items.map(function (item) { return item.id; }), selected) +
+      checkboxList('product', items, selected, function (item) {
+        var names = item.covers.map(function (id) { return professionName(state.professions, id); }).join('、');
+        return '<strong>' + esc(item.name) + '</strong><small>覆盖 ' + esc(names) + ' · ¥' + item.price + '</small>';
+      });
   }
 
   function professionChoices(selected, projectIds) {
@@ -486,9 +506,10 @@
     }).forEach(function (project) {
       var rows = state.professions.filter(function (item) { return item.projectId === project.id && item.status === 'on'; });
       if (!rows.length) return;
-      html += '<p class="line-name">' + esc(project.name) + '</p>' + checkboxList('profession', rows, selected, function (item) {
-        return esc(item.name);
-      });
+      html += choiceHead('profession', rows.map(function (item) { return item.id; }), selected, esc(project.name)) +
+        checkboxList('profession', rows, selected, function (item) {
+          return esc(item.name);
+        });
     });
     return html;
   }
@@ -1164,6 +1185,13 @@
       return paint();
     }
     if (target.id === 'undo') return undo();
+    if (target.dataset.selectAll) {
+      var owner = state.page === 'price' ? state.price : state.page === 'coupon' ? state.coupon : state.shelf;
+      var bucket = target.dataset.selectAll === 'product' ? 'productIds' : 'professionIds';
+      var ids = (target.dataset.selectIds || '').split(',').filter(Boolean);
+      owner[bucket] = nextSelection(owner[bucket], ids);
+      return paint();
+    }
     if (target.dataset.go) return go(target.dataset.go, target.dataset.page, target.dataset.hero);
     if (target.dataset.page) {
       state.page = target.dataset.page;
@@ -1564,6 +1592,7 @@
     reviewCoupon: reviewCoupon,
     reviewAd: reviewAd,
     reviewEntry: reviewEntry,
+    nextSelection: nextSelection,
     nextPrice: nextPrice,
     createState: createState,
     mount: mount

@@ -154,6 +154,12 @@ test('ads block a repeated sort in an overlapping window', () => {
   assert.ok(tall.blocks.some((item) => item.code === 'IMAGE'));
 });
 
+test('select all only changes the visible ids', () => {
+  assert.deepEqual(app.nextSelection(['P-01'], ['P-01', 'P-02', 'P-03']), ['P-01', 'P-02', 'P-03']);
+  assert.deepEqual(app.nextSelection(['P-01', 'P-02', 'P-06'], ['P-01', 'P-02']), ['P-06']);
+  assert.deepEqual(app.nextSelection(['S-21'], ['S-11', 'S-12', 'S-13']), ['S-21', 'S-11', 'S-12', 'S-13']);
+});
+
 test('entry cannot be enabled without a destination', () => {
   const blocked = app.reviewEntry({
     id: 'E-02',
