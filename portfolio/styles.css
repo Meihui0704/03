@@ -132,7 +132,11 @@ b { font-weight: 650; }
 }
 .main { min-width: 0; overflow: auto; padding: 26px 28px 56px; }
 .page-head { max-width: 70ch; margin-bottom: 16px; }
+.crumb { margin-bottom: 8px; color: var(--faint); font-size: 12px; }
+.crumb span { color: #5f6876; }
+.crumb i { margin: 0 6px; font-style: normal; }
 .page-head h1 { margin-top: 4px; font-size: 26px; font-weight: 640; letter-spacing: -0.03em; }
+.page-head-row { display: flex; justify-content: space-between; gap: 16px; align-items: flex-end; }
 .page-head p { margin-top: 6px; color: var(--muted); }
 .banner {
   margin: 0 0 14px;

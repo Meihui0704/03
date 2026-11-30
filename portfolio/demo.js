@@ -65,24 +65,25 @@
       { id: 'projects', label: '项目管理' }
     ] },
     { group: '运营管理', items: [
-      { id: 'ads', label: '广告素材', sub: '广告管理' },
-      { id: 'entries', label: '首页入口' },
-      { id: 'activity-categories', label: '活动类目', sub: '活动管理' },
+      { id: 'ads', label: '广告素材管理', sub: '广告管理' },
+      { id: 'entries', label: '金刚区管理' },
+      { id: 'activity-categories', label: '活动类目管理', sub: '活动管理' },
       { id: 'activities', label: '配置活动' },
-      { id: 'feedback', label: '意见反馈' },
-      { id: 'coupon', label: '优惠券' },
-      { id: 'trial', label: '引流课' },
-      { id: 'recommend', label: '商品推荐' }
+      { id: 'feedback', label: '意见反馈管理', sub: '反馈管理' },
+      { id: 'coupon', label: 'App优惠券管理' },
+      { id: 'trial', label: 'App引流课管理' },
+      { id: 'recommend', label: 'App商品推荐管理' }
     ] },
     { group: '商品与营销', items: [
       { id: 'shelf', label: '课程上下架', sub: '商品管理' },
       { id: 'product-list', label: '商品列表' },
-      { id: 'filters', label: 'PC 筛选' },
+      { id: 'filters', label: 'PC筛选配置' },
       { id: 'hotwords', label: '售卖热词' },
       { id: 'agreements', label: '协议管理' },
       { id: 'freight', label: '运费管理' },
-      { id: 'catalog', label: '项目清单' },
-      { id: 'price', label: '批量调价' }
+      { id: 'catalog', label: '全部项目清单' },
+      { id: 'struct-catalog', label: '结构商品清单' },
+      { id: 'price', label: '商品批量调价' }
     ] }
   ];
 
@@ -309,8 +310,8 @@
 
   function createState() {
     return {
-      screen: 'cover',
-      page: 'shelf',
+      screen: 'workbench',
+      page: 'projects',
       projectView: 'projects',
       projectQuery: '',
       professionQuery: '',
@@ -324,6 +325,12 @@
       statuses: clone(INITIAL_STATUS),
       shelf: { action: 'ON', productIds: [], professionIds: [], start: '', end: '' },
       price: { mode: 'REDUCE', value: '', productIds: [], professionIds: [], start: '' },
+      couponView: 'list',
+      couponListStatus: 'on',
+      issued: [
+        { id: 'CP-01', name: '结构开班券', discount: '满 200 减 30', scope: '结构工程', period: '2026-04-01 至 2026-06-30', state: 'on' },
+        { id: 'CP-02', name: '市政季末券', discount: '9 折', scope: '市政工程', period: '2026-03-01 至 2026-03-31', state: 'off' }
+      ],
       coupon: { mode: 'amount', threshold: '', amount: '', productIds: [], professionIds: [], start: '', end: '' },
       adForm: { name: '', placement: '首页轮播', projectId: 'B-01', sort: '2', start: '', end: '', url: '' },
       ads: [
@@ -331,6 +338,7 @@
         { id: 'A-02', name: '市政工程季报', placement: '开屏', projectId: 'B-02', sort: 1, start: '2026-03-01T00:00', end: '2026-04-30T23:00', url: 'https://example.com/civil', status: 'off' }
       ],
       adStatus: 'on',
+      adProjectId: '',
       entries: [
         { id: 'E-01', name: '工程量页', position: '金刚区', projectId: 'B-01', mode: 'app', target: '图纸页', url: '', appId: '', path: '', start: '2026-03-01T00:00', end: '2026-08-01T00:00', status: 'on' },
         { id: 'E-02', name: '图纸资料', position: '磁片区', projectId: 'B-01', mode: 'app', target: '', url: '', appId: '', path: '', start: '2026-03-01T00:00', end: '2026-08-01T00:00', status: 'off' },
@@ -338,22 +346,30 @@
       ],
       entryPosition: '全部',
       categories: [
-        { id: 'AC-01', name: '开班活动', sort: 1, status: 'on' },
-        { id: 'AC-02', name: '季末活动', sort: 2, status: 'off' }
+        { id: 'AC-01', group: '阶段拉新', name: '开班', sort: 1, status: 'on' },
+        { id: 'AC-02', group: '阶段拉新', name: '季末', sort: 2, status: 'off' }
       ],
       activities: [
-        { id: 'ACT-01', name: '结构春季开班', category: '开班活动', projectId: 'B-01', status: 'on' }
+        { id: 'ACT-01', name: '结构春季开班', app: 'App', group: '阶段拉新', category: '开班', projectId: 'B-01', status: 'on' },
+        { id: 'ACT-02', name: '市政图纸资料', app: '小程序', group: '内容发放', category: '资料', projectId: 'B-02', status: 'off' }
       ],
       feedback: [
-        { id: 'F-01', topic: '课程目录找不到专业', status: '待回复', reply: '' },
-        { id: 'F-02', topic: '优惠券门槛说明不清楚', status: '已回复', reply: '已在确认页补充门槛与额度的关系。' }
+        { id: 'F-01', topic: '结构工程目录里找不到专业', type: '内容', platform: 'App', user: '演示用户 A', time: '2026-03-12 09:20', status: '待处理', reply: '' },
+        { id: 'F-02', topic: '优惠券门槛说明不清楚', type: '规则', platform: '小程序', user: '演示用户 B', time: '2026-03-11 14:05', status: '处理中', reply: '' },
+        { id: 'F-03', topic: '头图试听打不开', type: '播放', platform: 'App', user: '演示用户 C', time: '2026-03-02 18:40', status: '已回复', reply: '已换成结构系统班的试听。' },
+        { id: 'F-04', topic: '重复提交的运费问题', type: '商品', platform: 'PC', user: '演示用户 D', time: '2026-02-20 11:12', status: '已关闭', reply: '已关闭，不再跟进。' }
       ],
+      feedbackBucket: 'OPEN',
       feedbackQuery: '',
-      lessons: [
-        { id: 'T-01', name: '结构入门体验', lessons: ['结构第一讲', '造价第二讲'], status: 'on' }
-      ],
+      productStatus: 'on',
+      trialProjectId: 'B-01',
+      trialProfessionId: 'S-11',
+      trialBanner: 'P-01',
+      trialList: ['P-02'],
       filters: [
-        { id: 'PF-01', name: '工程类型', values: '结构 / 市政 / 机电' }
+        { id: 'PF-01', year: '2026', projectId: 'B-01', professionId: 'S-11', isDefault: true },
+        { id: 'PF-02', year: '2026', projectId: 'B-01', professionId: 'S-13', isDefault: false },
+        { id: 'PF-03', year: '2025', projectId: 'B-02', professionId: 'S-21', isDefault: true }
       ],
       hotwords: [
         { id: 'H-01', word: '系统班', uses: 3 }
@@ -398,8 +414,23 @@
     }).join('');
   }
 
-  function pageHead(kicker, title, text) {
-    return '<header class="page-head"><p class="kicker">' + esc(kicker) + '</p><h1>' + esc(title) + '</h1><p>' + esc(text) + '</p></header>';
+  function pageHead(kicker, title, text, extra) {
+    var trail = Array.isArray(kicker)
+      ? '<p class="crumb">' + kicker.map(function (item, index) {
+        return (index ? '<i>›</i>' : '') + '<span>' + esc(item) + '</span>';
+      }).join('') + '</p>'
+      : '<p class="kicker">' + esc(kicker) + '</p>';
+    return '<header class="page-head">' + (extra ? '<div class="page-head-row"><div>' : '') + trail + '<h1>' + esc(title) + '</h1><p>' + esc(text) + '</p>' + (extra ? '</div>' + extra + '</div>' : '') + '</header>';
+  }
+
+  function currentLabel() {
+    var label = '项目管理';
+    NAV.forEach(function (group) {
+      group.items.forEach(function (item) {
+        if (item.id === state.page) label = item.label;
+      });
+    });
+    return label;
   }
 
   function flags(result) {
@@ -423,16 +454,18 @@
     }).join('') + '</div>';
   }
 
-  function productChoices(selected) {
-    return checkboxList('product', PRODUCTS, selected, function (item) {
+  function productChoices(selected, list) {
+    return checkboxList('product', list || PRODUCTS, selected, function (item) {
       var names = item.covers.map(function (id) { return professionName(state.professions, id); }).join('、');
       return '<strong>' + esc(item.name) + '</strong><small>覆盖 ' + esc(names) + ' · ¥' + item.price + '</small>';
     });
   }
 
-  function professionChoices(selected) {
+  function professionChoices(selected, projectIds) {
     var html = '';
-    state.projects.filter(function (item) { return item.status === 'on'; }).forEach(function (project) {
+    state.projects.filter(function (item) {
+      return item.status === 'on' && (!projectIds || projectIds.indexOf(item.id) >= 0);
+    }).forEach(function (project) {
       var rows = state.professions.filter(function (item) { return item.projectId === project.id && item.status === 'on'; });
       if (!rows.length) return;
       html += '<p class="line-name">' + esc(project.name) + '</p>' + checkboxList('profession', rows, selected, function (item) {
@@ -496,7 +529,7 @@
   }
 
   function workbenchHtml() {
-    return '<div class="app"><p class="disclaimer">' + esc(DISCLAIMER) + '</p><header class="topbar"><div class="brand"><span class="mark">台</span><span><strong>运营工作台</strong><small>工程</small></span></div>' +
+    return '<div class="app"><p class="disclaimer">' + esc(DISCLAIMER) + '</p><header class="topbar"><div class="brand"><span class="mark">台</span><span><strong>运营工作台</strong><small>工程</small></span></div><span class="crumb"><span>' + esc(currentLabel()) + '</span></span>' +
       '<button type="button" class="linkish" data-go="cover">返回前后对照</button><span class="who">当前操作人：演示账号</span></header><div class="body">' +
       navHtml() + '<main class="main">' + (state.banner ? '<p class="banner">' + esc(state.banner) + '</p>' : '') + pageHtml() + '</main></div>' +
       drawerHtml() + toastHtml() + dialogHtml() + '</div>';
@@ -504,7 +537,8 @@
 
   function pageHtml() {
     if (state.page === 'projects') return pageProjects();
-    if (state.page === 'catalog') return pageCatalog();
+    if (state.page === 'catalog') return pageCatalog(false);
+    if (state.page === 'struct-catalog') return pageCatalog(true);
     if (state.page === 'shelf') return pageShelf();
     if (state.page === 'price') return pagePrice();
     if (state.page === 'ads') return pageAds();
@@ -516,16 +550,14 @@
     if (state.page === 'trial') return pageTrial();
     if (state.page === 'recommend') return pageRecommend();
     if (state.page === 'product-list') return pageProductList();
-    if (state.page === 'filters') return pageSimple('商品与营销', 'PC 筛选', '筛选条件按工程类型维护，不和上下架混在同一张表。', state.filters, ['名称', '可选值'], function (row) {
-      return '<td>' + esc(row.name) + '</td><td>' + esc(row.values) + '</td>';
-    });
-    if (state.page === 'hotwords') return pageSimple('商品与营销', '售卖热词', '热词单独维护。删除前要知道还有多少商品在用。', state.hotwords, ['热词', '引用商品'], function (row) {
+    if (state.page === 'filters') return pageFilters();
+    if (state.page === 'hotwords') return pageSimple(['商品与营销', '商品管理', '售卖热词'], '售卖热词', '商品编辑里不再挂热词。在这里反向看一句热词对上哪些商品。', state.hotwords, ['热词', '引用商品'], function (row) {
       return '<td>' + esc(row.word) + '</td><td class="money">' + row.uses + '</td>';
     });
-    if (state.page === 'agreements') return pageSimple('商品与营销', '协议管理', '协议只有启用和停用，不承担商品上下架。', state.agreements, ['协议', '状态'], function (row) {
+    if (state.page === 'agreements') return pageSimple(['商品与营销', '商品管理', '协议管理'], '协议管理', '给商品准备要签的协议。启用和停用在表里看，不承担商品上下架。', state.agreements, ['协议', '状态'], function (row) {
       return '<td>' + esc(row.name) + '</td><td>' + statusTag(row.status) + '</td>';
     });
-    if (state.page === 'freight') return pageSimple('商品与营销', '运费管理', '运费规则按商品类型单独配置。', state.freight, ['类型', '规则'], function (row) {
+    if (state.page === 'freight') return pageSimple(['商品与营销', '商品管理', '运费管理'], '运费管理', '给要邮寄的商品套运费模板。关联商品数只读，不在这里绑商品。', state.freight, ['类型', '规则'], function (row) {
       return '<td>' + esc(row.name) + '</td><td>' + esc(row.rule) + '</td>';
     });
     return pageShelf();
@@ -541,7 +573,7 @@
     ].map(function (item) {
       return '<button type="button" data-view="' + item[0] + '" aria-pressed="' + (view === item[0]) + '">' + item[1] + '</button>';
     }).join('') + '</div>';
-    return pageHead('基础资料', '项目管理', '项目是地图，专业挂在项目下面，子级再往下分。日常列表只看上架，已下架不混进来。') + tabs + projectBody();
+    return pageHead(['基础资料', '项目管理'], '项目管理', '项目是地图，专业挂在项目下面，子级再往下分。先选方向，再看列表，不把所有专业摊在一张表里。') + tabs + projectBody();
   }
 
   function projectBody() {
@@ -613,14 +645,21 @@
     return body;
   }
 
-  function pageCatalog() {
-    var selectedProducts = state.shelf.productIds;
-    var selectedProfessions = state.shelf.professionIds;
-    return pageHead('商品与营销', '项目清单', '先看项目和专业，再把选中的班型带到上下架或调价。勾上不等于每个专业都会改。') +
-      '<div class="workspace"><section class="panel"><h2>班型</h2>' + productChoices(selectedProducts) +
-      '<h2 style="margin-top:16px">专业范围</h2>' + professionChoices(selectedProfessions) +
-      '<div class="actions" style="margin-top:14px"><button type="button" class="primary" data-carry="shelf">带到课程上下架</button><button type="button" class="ghost" data-carry="price">带到批量调价</button></div></section>' +
-      '<aside class="impact"><h2>当前选择</h2><p class="hint">已选 ' + selectedProducts.length + ' 个班型、' + selectedProfessions.length + ' 个专业。</p></aside></div>';
+  function pageCatalog(structOnly) {
+    var projects = state.projects.filter(function (item) { return item.status === 'on' && (!structOnly || item.id === 'B-01'); });
+    var professions = state.professions.filter(function (item) { return item.status === 'on' && projects.some(function (project) { return project.id === item.projectId; }); });
+    var products = PRODUCTS.filter(function (item) {
+      return item.covers.some(function (id) { return professions.some(function (profession) { return profession.id === id; }); });
+    });
+    var head = structOnly
+      ? pageHead(['商品与营销', '结构商品清单'], '结构商品清单', '只看结构工程下面的班型。覆盖不到的专业不会出现在这张清单里。', '<button type="button" class="ghost" data-page="catalog">查看全部项目</button>')
+      : pageHead(['商品与营销', '全部项目清单'], '全部项目清单', '先看项目和专业，再把选中范围带到上下架、调价或优惠券。勾上不等于每个专业都会改。', '<button type="button" class="ghost" data-page="struct-catalog">进入结构商品清单</button>');
+    return head +
+      '<div class="stats"><div class="stat"><b>' + projects.length + '</b><span>工程项目</span></div><div class="stat"><b>' + professions.length + '</b><span>专业</span></div><div class="stat"><b>' + state.shelf.professionIds.length + '</b><span>当前已选</span></div></div>' +
+      '<div class="workspace"><section class="panel"><h2>班型</h2>' + productChoices(state.shelf.productIds, products) +
+      '<h2 style="margin-top:16px">专业范围</h2>' + professionChoices(state.shelf.professionIds, projects.map(function (item) { return item.id; })) +
+      '<div class="actions" style="margin-top:14px"><button type="button" class="primary" data-carry="shelf">商品课程上下架</button><button type="button" class="ghost" data-carry="price">商品批量调价</button><button type="button" class="ghost" data-carry="coupon">配置优惠券</button></div></section>' +
+      '<aside class="impact"><h2>已选范围</h2><p class="hint">已选 ' + state.shelf.productIds.length + ' 个班型、' + state.shelf.professionIds.length + ' 个专业。</p></aside></div>';
   }
 
   function pageShelf() {
@@ -643,7 +682,7 @@
     }).join('') + result.mismatched.map(function (row) {
       return '<li class="combo"><span>' + esc(row.name) + '</span><span>不在覆盖范围</span></li>';
     }).join('');
-    return pageHead('商品与营销', '课程上下架', '规则和班型填一次，专业按项目勾选。确认前只统计覆盖范围内、并且状态真的会变的组合。') +
+    return pageHead(['商品与营销', '商品管理', '课程上下架'], '课程上下架', '规则和班型填一次，专业按项目勾选。确认前只统计覆盖范围内、并且状态真的会变的组合。') +
       '<div class="actions" style="margin-bottom:12px"><button type="button" class="ghost" id="use-hero">填入封面那一批</button></div>' +
       '<div class="workspace"><section class="panel"><fieldset class="field"><legend>本次操作</legend><p class="hint">一次任务只执行一种操作。</p><div class="seg">' +
       '<button type="button" data-shelf-action="ON" aria-pressed="' + (draft.action === 'ON') + '">批量上架</button>' +
@@ -674,7 +713,7 @@
       var bad = !(row.to > 0);
       return '<li class="combo"><span>' + esc(row.productName) + ' × ' + esc(row.professionName) + '</span><span class="money">¥' + row.from + ' → ' + (Number.isFinite(row.to) ? '¥' + row.to : '—') + (bad ? ' · 不能提交' : '') + '</span></li>';
     }).join('');
-    return pageHead('商品与营销', '批量调价', '数字一次填好。确认之前先看见真正会改价的「商品 × 专业」。') +
+    return pageHead(['商品与营销', '商品批量调价'], '商品批量调价', '数字一次填好。确认之前先看见真正会改价的「商品 × 专业」。') +
       '<div class="workspace"><section class="panel"><fieldset class="field"><legend>调价规则</legend><div class="seg">' +
       [['REDUCE', '减免固定金额'], ['PERCENT', '按比例下调'], ['FIXED', '设置统一价格']].map(function (item) {
         return '<button type="button" data-price-mode="' + item[0] + '" aria-pressed="' + (draft.mode === item[0]) + '">' + item[1] + '</button>';
@@ -687,17 +726,26 @@
   }
 
   function pageAds() {
-    var visible = state.ads.filter(function (item) { return state.adStatus === 'all' || item.status === state.adStatus; });
+    var visible = state.ads.filter(function (item) {
+      if (state.adStatus !== 'all' && item.status !== state.adStatus) return false;
+      if (state.adProjectId && item.projectId !== state.adProjectId) return false;
+      return true;
+    });
     var form = state.adForm;
     var review = reviewAd(form, state.ads);
-    return pageHead('运营管理', '广告素材', '按「放在哪里、点去哪里、何时投放」来写。同一位置和项目里，重叠时间内的排序不能重复。') +
+    var projects = state.projects.filter(function (item) { return item.status === 'on'; });
+    return pageHead(['运营管理', '广告管理', '广告素材管理'], '广告素材管理', '轮播图、开屏、悬浮放在同一张表里。先按项目定位，再区分使用中和已下架。同一位置和项目里，重叠时间内的排序不能重复。', '<button type="button" class="primary" id="focus-ad">新增广告素材</button>') +
+      '<div class="seg"><button type="button" data-ad-project="" aria-pressed="' + (!state.adProjectId) + '">全部项目</button>' +
+      projects.map(function (item) {
+        return '<button type="button" data-ad-project="' + esc(item.id) + '" aria-pressed="' + (state.adProjectId === item.id) + '">' + esc(item.name) + '</button>';
+      }).join('') + '</div>' +
       '<div class="seg">' + [['on', '使用中'], ['off', '已下架'], ['all', '全部']].map(function (item) {
         return '<button type="button" data-ad-status="' + item[0] + '" aria-pressed="' + (state.adStatus === item[0]) + '">' + item[1] + '</button>';
-      }).join('') + '</div>' +
-      '<div class="workspace"><div class="card table-wrap"><table><thead><tr><th>素材</th><th>位置</th><th>项目</th><th>排序</th><th>状态</th></tr></thead><tbody>' +
+      }).join('') + '<span class="hint">' + visible.length + ' 条</span></div>' +
+      '<div class="workspace"><div class="card table-wrap"><table><thead><tr><th>广告素材</th><th>投放位置</th><th>展示对象</th><th>点击后去向</th><th>有效期</th><th>状态</th></tr></thead><tbody>' +
       visible.map(function (item) {
-        return '<tr><td>' + esc(item.name) + '</td><td>' + esc(item.placement) + '</td><td>' + esc(projectName(state.projects, item.projectId)) + '</td><td>' + item.sort + '</td><td>' + statusTag(item.status) + '</td></tr>';
-      }).join('') + '</tbody></table></div><form class="editor" id="ad-form"><h2>新增素材</h2>' +
+        return '<tr><td><strong>' + esc(item.name) + '</strong><small class="hint">广告 ID ' + esc(item.id) + '</small></td><td>' + esc(item.placement) + ' · 排序 ' + item.sort + '</td><td>' + esc(projectName(state.projects, item.projectId)) + '</td><td>' + esc(item.url) + '</td><td>' + esc(item.start.slice(0, 10)) + ' 至 ' + esc(item.end.slice(0, 10)) + '</td><td>' + statusTag(item.status) + '</td></tr>';
+      }).join('') + '</tbody></table></div><form class="editor" id="ad-form"><h2>新增素材</h2><p class="hint">图片放在哪里，点击后去哪里，以及投放时间。</p>' +
       '<label class="field-line">名称<input id="ad-name" type="text" value="' + esc(form.name) + '"></label>' +
       '<div class="pair"><label>位置<select id="ad-placement"><option' + (form.placement === '首页轮播' ? ' selected' : '') + '>首页轮播</option><option' + (form.placement === '开屏' ? ' selected' : '') + '>开屏</option><option' + (form.placement === '悬浮' ? ' selected' : '') + '>悬浮</option></select></label>' +
       '<label>项目<select id="ad-project">' + state.projects.filter(function (item) { return item.status === 'on'; }).map(function (item) {
@@ -716,7 +764,7 @@
 
   function pageEntries() {
     var rows = state.entries.filter(function (item) { return state.entryPosition === '全部' || item.position === state.entryPosition; });
-    return pageHead('运营管理', '首页入口', '金刚区和磁片区在同一个模块里切换。没有最终去向的入口只能停着，不能启用。') +
+    return pageHead(['运营管理', '广告管理', '金刚区管理'], '首页入口管理', '左侧仍叫金刚区管理。金刚区和磁片区在同一个模块里切换。没有最终去向的入口只能停着，不能启用。') +
       '<div class="seg">' + ['全部', '金刚区', '磁片区'].map(function (item) {
         return '<button type="button" data-entry-position="' + item + '" aria-pressed="' + (state.entryPosition === item) + '">' + item + '</button>';
       }).join('') + '</div>' +
@@ -731,33 +779,54 @@
   }
 
   function pageCategories() {
-    return pageHead('运营管理', '活动类目', '类目只负责分组和排序。具体活动进「配置活动」。') +
-      '<div class="card table-wrap"><table><thead><tr><th>类目</th><th>排序</th><th>状态</th></tr></thead><tbody>' +
+    return pageHead(['运营管理', '活动管理', '活动类目管理'], '活动类目管理', '这里维护小类。配置活动时只选小类，大类自动带出。') +
+      '<div class="card table-wrap"><table><thead><tr><th>大类</th><th>小类</th><th>排序</th><th>状态</th></tr></thead><tbody>' +
       state.categories.map(function (item) {
-        return '<tr><td>' + esc(item.name) + '</td><td>' + item.sort + '</td><td>' + statusTag(item.status) + '</td></tr>';
+        return '<tr><td>' + esc(item.group) + '</td><td>' + esc(item.name) + '</td><td>' + item.sort + '</td><td>' + statusTag(item.status) + '</td></tr>';
       }).join('') + '</tbody></table></div>';
   }
 
   function pageActivities() {
-    return pageHead('运营管理', '配置活动', '活动挂在类目和项目下面。这里只展示关系，不替代广告和首页入口的去向配置。') +
-      '<div class="card table-wrap"><table><thead><tr><th>活动</th><th>类目</th><th>项目</th><th>状态</th></tr></thead><tbody>' +
+    return pageHead(['运营管理', '活动管理', '配置活动'], '配置活动', '运营只选小类。大类自动带出。这里不替代广告和首页入口的去向配置。') +
+      '<div class="card table-wrap"><table><thead><tr><th>活动 ID</th><th>活动名称</th><th>显示应用</th><th>大类 / 小类</th><th>项目</th><th>状态</th></tr></thead><tbody>' +
       state.activities.map(function (item) {
-        return '<tr><td>' + esc(item.name) + '</td><td>' + esc(item.category) + '</td><td>' + esc(projectName(state.projects, item.projectId)) + '</td><td>' + statusTag(item.status) + '</td></tr>';
+        return '<tr><td>' + esc(item.id) + '</td><td>' + esc(item.name) + '</td><td>' + esc(item.app) + '</td><td>' + esc(item.group) + ' / ' + esc(item.category) + '</td><td>' + esc(projectName(state.projects, item.projectId)) + '</td><td>' + statusTag(item.status) + '</td></tr>';
       }).join('') + '</tbody></table></div>';
   }
 
   function pageFeedback() {
+    var openStates = ['待处理', '处理中'];
     var query = state.feedbackQuery.trim();
-    var rows = state.feedback.filter(function (item) { return !query || item.topic.indexOf(query) >= 0; });
-    return pageHead('运营管理', '意见反馈', '这里是查询和查看回复。没有启用、停用。') +
-      '<div class="toolbar"><input id="feedback-query" type="search" placeholder="搜索反馈" value="' + esc(state.feedbackQuery) + '"></div>' +
-      '<div class="card table-wrap"><table><thead><tr><th>内容</th><th>状态</th><th>回复</th></tr></thead><tbody>' +
+    var rows = state.feedback.filter(function (item) {
+      if (state.feedbackBucket === 'OPEN' && openStates.indexOf(item.status) < 0) return false;
+      if (state.feedbackBucket === 'DONE' && openStates.indexOf(item.status) >= 0) return false;
+      return !query || (item.topic + item.id).indexOf(query) >= 0;
+    });
+    var openCount = state.feedback.filter(function (item) { return openStates.indexOf(item.status) >= 0; }).length;
+    return pageHead(['运营管理', '反馈管理', '意见反馈管理'], '意见反馈管理', '先把未处理和已处理分开看。列表里保留待处理、处理中、已回复、已关闭。这里没有启用、停用。') +
+      '<div class="seg">' +
+      '<button type="button" data-feedback-bucket="OPEN" aria-pressed="' + (state.feedbackBucket === 'OPEN') + '">未处理 ' + openCount + '</button>' +
+      '<button type="button" data-feedback-bucket="DONE" aria-pressed="' + (state.feedbackBucket === 'DONE') + '">已处理 ' + (state.feedback.length - openCount) + '</button>' +
+      '<button type="button" data-feedback-bucket="ALL" aria-pressed="' + (state.feedbackBucket === 'ALL') + '">全部 ' + state.feedback.length + '</button></div>' +
+      '<div class="toolbar"><input id="feedback-query" type="search" placeholder="搜索反馈内容或 ID" value="' + esc(state.feedbackQuery) + '"></div>' +
+      '<div class="card table-wrap"><table><thead><tr><th>反馈 ID</th><th>反馈内容</th><th>类型</th><th>平台</th><th>用户</th><th>反馈时间</th><th>状态</th></tr></thead><tbody>' +
       rows.map(function (item) {
-        return '<tr><td>' + esc(item.topic) + '</td><td>' + esc(item.status) + '</td><td>' + esc(item.reply || '—') + '</td></tr>';
+        return '<tr><td>' + esc(item.id) + '</td><td>' + esc(item.topic) + '</td><td>' + esc(item.type) + '</td><td>' + esc(item.platform) + '</td><td>' + esc(item.user) + '</td><td>' + esc(item.time) + '</td><td>' + esc(item.status) + '</td></tr>';
       }).join('') + '</tbody></table></div>';
   }
 
   function pageCoupon() {
+    if (state.couponView !== 'edit') {
+      var rows = state.issued.filter(function (item) { return state.couponListStatus === 'all' || item.state === state.couponListStatus; });
+      return pageHead(['运营管理', 'App优惠券管理'], 'App优惠券管理', '先检索已经生成的优惠券任务，再进去批量配置。使用中和已下架分开看。', '<button type="button" class="primary" data-coupon-view="edit">新增优惠券</button>') +
+        '<div class="seg">' + [['on', '使用中'], ['off', '已下架'], ['all', '全部']].map(function (item) {
+          return '<button type="button" data-coupon-list="' + item[0] + '" aria-pressed="' + (state.couponListStatus === item[0]) + '">' + item[1] + '</button>';
+        }).join('') + '</div>' +
+        '<div class="card table-wrap"><table><thead><tr><th>优惠券任务</th><th>优惠方式</th><th>适用范围</th><th>有效期</th><th>状态</th><th>操作</th></tr></thead><tbody>' +
+        rows.map(function (item) {
+          return '<tr><td><strong>' + esc(item.name) + '</strong><small class="hint">任务 ID ' + esc(item.id) + '</small></td><td>' + esc(item.discount) + '</td><td>' + esc(item.scope) + '</td><td>' + esc(item.period) + '</td><td>' + (item.state === 'on' ? '<span class="tag on">使用中</span>' : statusTag('off')) + '</td><td><button type="button" class="row-btn" data-coupon-view="edit">配置</button></td></tr>';
+        }).join('') + '</tbody></table></div>';
+    }
     var draft = state.coupon;
     var result = reviewCoupon({
       products: PRODUCTS,
@@ -770,7 +839,7 @@
       start: draft.start,
       end: draft.end
     });
-    return pageHead('运营管理', '优惠券', '四步写在同一页：优惠规则、适用商品、项目与专业、有效期。减免不能大于或等于门槛。') +
+    return pageHead(['运营管理', 'App优惠券管理'], 'App优惠券管理', '先按班型找到课，再按项目勾选专业。四步是优惠规则、适用商品、项目与专业、有效期。减免不能大于或等于门槛。', '<button type="button" class="ghost" data-coupon-view="list">返回任务列表</button>') +
       '<div class="workspace"><section class="panel"><fieldset class="field"><legend>1 优惠规则</legend><div class="seg">' +
       '<button type="button" data-coupon-mode="amount" aria-pressed="' + (draft.mode === 'amount') + '">满减</button>' +
       '<button type="button" data-coupon-mode="percent" aria-pressed="' + (draft.mode === 'percent') + '">折扣</button></div>' +
@@ -783,27 +852,56 @@
   }
 
   function pageTrial() {
-    return pageHead('运营管理', '引流课', '体验课是引流任务，下面挂具体小节。任务和商品上下架不是同一件事。') +
-      '<div class="card table-wrap"><table><thead><tr><th>任务</th><th>小节</th><th>状态</th></tr></thead><tbody>' +
-      state.lessons.map(function (item) {
-        return '<tr><td>' + esc(item.name) + '</td><td>' + esc(item.lessons.join('、')) + '</td><td>' + statusTag(item.status) + '</td></tr>';
+    var professions = state.professions.filter(function (item) { return item.projectId === state.trialProjectId && item.status === 'on'; });
+    return pageHead(['运营管理', 'App引流课管理'], 'App引流课管理', '先选项目和专业，再给头图绑一门已有商品。列表试听可以加多条。旧的「关联小节」不再做。') +
+      '<div class="workspace"><section class="panel"><fieldset class="field"><legend>项目与专业</legend><div class="pair"><label>项目<select id="trial-project">' +
+      state.projects.filter(function (item) { return item.status === 'on'; }).map(function (item) {
+        return '<option value="' + esc(item.id) + '"' + (state.trialProjectId === item.id ? ' selected' : '') + '>' + esc(item.name) + '</option>';
+      }).join('') + '</select></label><label>专业<select id="trial-profession">' +
+      professions.map(function (item) {
+        return '<option value="' + esc(item.id) + '"' + (state.trialProfessionId === item.id ? ' selected' : '') + '>' + esc(item.name) + '</option>';
+      }).join('') + '</select></label></div></fieldset>' +
+      '<fieldset class="field"><legend>配置头图免费试听</legend><p class="hint">头图只配一条。</p><select id="trial-banner">' +
+      PRODUCTS.map(function (item) {
+        return '<option value="' + esc(item.id) + '"' + (state.trialBanner === item.id ? ' selected' : '') + '>' + esc(item.name) + '</option>';
+      }).join('') + '</select></fieldset>' +
+      '<fieldset class="field"><legend>配置列表免费试听</legend>' +
+      state.trialList.map(function (id, index) {
+        return '<div class="pair"><label>商品<select data-trial-list="' + index + '">' + PRODUCTS.map(function (item) {
+          return '<option value="' + esc(item.id) + '"' + (id === item.id ? ' selected' : '') + '>' + esc(item.name) + '</option>';
+        }).join('') + '</select></label></div>';
+      }).join('') +
+      '<button type="button" class="ghost" id="add-trial">添加列表试听</button></fieldset></section>' +
+      '<aside class="impact"><h2>当前范围</h2><p>' + esc(projectName(state.projects, state.trialProjectId)) + ' · ' + esc(professionName(state.professions, state.trialProfessionId)) + '</p><p class="hint">只写在本页，不连接真实系统。</p></aside></div>';
+  }
+
+  function pageFilters() {
+    return pageHead(['商品与营销', '商品管理', 'PC筛选配置'], 'PC筛选配置', '打开这个项目和专业时，先看哪一年。一行是年份 × 项目 × 专业。同一项目专业只能有一个默认。') +
+      '<div class="card table-wrap"><table><thead><tr><th>年份</th><th>项目</th><th>专业</th><th>PC 默认</th></tr></thead><tbody>' +
+      state.filters.map(function (row) {
+        return '<tr><td>' + esc(row.year) + '</td><td>' + esc(projectName(state.projects, row.projectId)) + '</td><td>' + esc(professionName(state.professions, row.professionId)) + '</td><td>' + (row.isDefault ? '<span class="tag on">默认</span>' : '—') + '</td></tr>';
       }).join('') + '</tbody></table></div>';
   }
 
   function pageRecommend() {
-    return pageHead('运营管理', '商品推荐', '这一项在总版里尚未迁入。') +
+    return pageHead(['运营管理', 'App商品推荐管理'], 'App商品推荐管理', '这一项在交付包里尚未迁入。') +
       '<section class="migration"><strong>商品推荐尚未迁入本期演示</strong><p>真实后台里它在运营管理下。接入之后按原推荐规则读写，不在这里编造推荐商品。</p></section>';
   }
 
   function pageProductList() {
-    return pageHead('商品与营销', '商品列表', '商品清单负责查看和发起动作。项目、专业的基础资料在「项目管理」，不在这里改。') +
-      '<div class="card table-wrap"><table><thead><tr><th>商品</th><th>售价</th><th>覆盖专业</th><th>组合状态</th></tr></thead><tbody>' +
-      PRODUCTS.map(function (item) {
-        var names = item.covers.map(function (id) {
-          var status = state.statuses[keyOf(item.id, id)] === 'on' ? '上架' : '已下架';
-          return professionName(state.professions, id) + ' ' + status;
-        }).join('、');
-        return '<tr><td>' + esc(item.name) + '</td><td class="money">¥' + item.price + '</td><td>' + esc(names) + '</td><td>' + item.covers.length + ' 个组合</td></tr>';
+    return pageHead(['商品与营销', '商品管理', '商品列表'], '商品列表', '价格是事实：填一次再保存。上下架只表示能不能卖。项目和专业的基础资料在「项目管理」，不在这里改。') +
+      '<div class="toolbar"><div class="seg">' + [['on', '上架'], ['off', '下架'], ['all', '全部']].map(function (item) {
+        return '<button type="button" data-product-status="' + item[0] + '" aria-pressed="' + (state.productStatus === item[0]) + '">' + item[1] + '</button>';
+      }).join('') + '</div><button type="button" class="ghost" data-page="shelf">批量上下架</button></div>' +
+      '<div class="card table-wrap"><table><thead><tr><th>商品 ID</th><th>商品名称</th><th>专业</th><th>价格</th><th>状态</th></tr></thead><tbody>' +
+      PRODUCTS.filter(function (item) {
+        if (state.productStatus === 'all') return true;
+        var anyOn = item.covers.some(function (id) { return state.statuses[keyOf(item.id, id)] === 'on'; });
+        return state.productStatus === 'on' ? anyOn : !anyOn;
+      }).map(function (item) {
+        var names = item.covers.map(function (id) { return professionName(state.professions, id); }).join('、');
+        var anyOn = item.covers.some(function (id) { return state.statuses[keyOf(item.id, id)] === 'on'; });
+        return '<tr><td>' + esc(item.id) + '</td><td>' + esc(item.name) + '</td><td>' + esc(names) + '</td><td class="money">¥' + item.price + '</td><td>' + statusTag(anyOn ? 'on' : 'off') + '</td></tr>';
       }).join('') + '</tbody></table></div>';
   }
 
@@ -1036,7 +1134,7 @@
     }
     if (target.id === 'undo') return undo();
     if (target.dataset.go) return go(target.dataset.go, target.dataset.page, target.dataset.hero);
-    if (target.dataset.page && target.closest('.nav')) {
+    if (target.dataset.page) {
       state.page = target.dataset.page;
       state.banner = '';
       state.dialog = null;
@@ -1074,11 +1172,16 @@
     if (target.dataset.restore) return restore(target.dataset.restore);
     if (target.dataset.legacy) return askLegacy(target.dataset.legacy);
     if (target.dataset.carry) {
-      state.page = target.dataset.carry;
+      state.page = target.dataset.carry === 'coupon' ? 'coupon' : target.dataset.carry;
       state.banner = '已从项目清单带入 ' + state.shelf.productIds.length + ' 个班型、' + state.shelf.professionIds.length + ' 个专业。';
       if (target.dataset.carry === 'price') {
         state.price.productIds = state.shelf.productIds.slice();
         state.price.professionIds = state.shelf.professionIds.slice();
+      }
+      if (target.dataset.carry === 'coupon') {
+        state.coupon.productIds = state.shelf.productIds.slice();
+        state.coupon.professionIds = state.shelf.professionIds.slice();
+        state.couponView = 'edit';
       }
       return paint();
     }
@@ -1110,6 +1213,30 @@
     if (target.id === 'submit-coupon') return submitCoupon();
     if (target.dataset.adStatus) {
       state.adStatus = target.dataset.adStatus;
+      return paint();
+    }
+    if (target.dataset.adProject !== undefined) {
+      state.adProjectId = target.dataset.adProject;
+      return paint();
+    }
+    if (target.dataset.feedbackBucket) {
+      state.feedbackBucket = target.dataset.feedbackBucket;
+      return paint();
+    }
+    if (target.dataset.couponView) {
+      state.couponView = target.dataset.couponView;
+      return paint();
+    }
+    if (target.dataset.couponList) {
+      state.couponListStatus = target.dataset.couponList;
+      return paint();
+    }
+    if (target.dataset.productStatus) {
+      state.productStatus = target.dataset.productStatus;
+      return paint();
+    }
+    if (target.id === 'add-trial') {
+      state.trialList.push('P-01');
       return paint();
     }
     if (target.dataset.entryPosition) {
@@ -1151,6 +1278,14 @@
     if (el.id === 'ad-url') state.adForm.url = el.value;
     if (el.id === 'ad-start') state.adForm.start = el.value;
     if (el.id === 'ad-end') state.adForm.end = el.value;
+    if (el.id === 'trial-project') {
+      state.trialProjectId = el.value;
+      var firstProfession = state.professions.filter(function (item) { return item.projectId === el.value && item.status === 'on'; })[0];
+      state.trialProfessionId = firstProfession ? firstProfession.id : '';
+    }
+    if (el.id === 'trial-profession') state.trialProfessionId = el.value;
+    if (el.id === 'trial-banner') state.trialBanner = el.value;
+    if (el.dataset && el.dataset.trialList !== undefined) state.trialList[Number(el.dataset.trialList)] = el.value;
     state.focusId = el.id || '';
     paint();
   }
